@@ -1,57 +1,53 @@
-"use client";
+'use client'
 
-/**
- * 認証状態グローバル管理
- * TODO(BACK): Firebase Auth の onAuthStateChanged に置き換える
- */
-
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
-import type { AuthSession } from "@/lib/auth/types";
-import { getSession, clearSession } from "@/lib/auth/storage";
+import React, { createContext, useContext, useEffect, useState } from 'react'
+import { onAuthStateChanged, signOut } from 'firebase/auth'
+import { auth } from '@/lib/firebase'
+import type { AppUser } from '@/lib/auth/types'
 
 type AuthContextValue = {
-  session: AuthSession | null;
-  /** セッションを再読み込みする（ログイン・登録後に呼ぶ） */
-  refresh: () => void;
-  /** ログアウト */
-  logout: () => void;
-  /** ローディング中か（hydration前） */
-  isLoading: boolean;
-};
-
-const AuthContext = createContext<AuthContextValue | null>(null);
-
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<AuthSession | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const refresh = useCallback(() => {
-    setSession(getSession());
-  }, []);
-
-  const logout = useCallback(() => {
-    clearSession();
-    setSession(null);
-  }, []);
-
-  // クライアントサイドでセッションを初期化（hydration後）
-  useEffect(() => {
-    setSession(getSession());
-    setIsLoading(false);
-  }, []);
-
-  return (
-    <AuthContext.Provider value={{ session, refresh, logout, isLoading }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  user: AppUser | null
+  isLoading: boolean
+  logout: () => Promise<void>
 }
 
-/** 認証セッションを取得する hook */
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error("useAuth は AuthProvider 内で使用してください");
+const AuthContext = createContext<AuthContextValue | null>(null)
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<AppUser | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+      if (firebaseUser) {
+        setUser({
+          uid: firebaseUser.uid,
+          displayName: firebaseUser.displayName ?? 'ゲスト',
+          isAnonymous: firebaseUser.isAnonymous,
+          firebaseUser,
+        })
+      } else {
+        setUser(null)
+      }
+      setIsLoading(false)
+    })
+    return unsubscribe
+  }, [])
+
+  const logout = async () => {
+    await signOut(auth)
+    setUser(null)
   }
-  return ctx;
+
+  return (
+    <AuthContext.Provider value={{ user, isLoading, logout }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth は AuthProvider 内で使用してください')
+  return ctx
 }

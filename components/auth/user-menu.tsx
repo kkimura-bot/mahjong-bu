@@ -1,13 +1,9 @@
 "use client";
 
-/**
- * ログイン済みユーザーのヘッダーメニュー
- * 名前変更 / ログアウト を提供する
- */
-
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Settings, LogOut, Pencil } from "lucide-react";
+import { updateProfile } from "firebase/auth";
 import {
   Dialog,
   DialogContent,
@@ -17,13 +13,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "./auth-context";
-import { updateUserName } from "@/lib/auth/storage";
 import { validateName } from "@/lib/auth/validation";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { doc, updateDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 export function UserMenu() {
-  const { session, refresh, logout } = useAuth();
+  const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [newName, setNewName] = useState("");
@@ -31,23 +28,22 @@ export function UserMenu() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
 
-  // ユーザーセッションでなければ表示しない
-  if (!session || session.type !== "user") return null;
+  if (!user || user.isAnonymous) return null;
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     setMenuOpen(false);
     router.push("/");
   };
 
   const handleOpenRename = () => {
-    setNewName(session.name);
+    setNewName(user.displayName);
     setNameError(undefined);
     setMenuOpen(false);
     setRenameOpen(true);
   };
 
-  const handleRename = () => {
+  const handleRename = async () => {
     const trimmed = newName.trim();
     const err = validateName(trimmed);
     if (err) {
@@ -56,17 +52,16 @@ export function UserMenu() {
     }
 
     setIsSubmitting(true);
-    const ok = updateUserName(session.name, trimmed);
-    setIsSubmitting(false);
-
-    if (!ok) {
-      setNameError("その名前はすでに使われています");
-      return;
+    try {
+      await updateProfile(user.firebaseUser, { displayName: trimmed });
+      await updateDoc(doc(db, 'mahjongUsers', user.uid), { displayName: trimmed });
+      setRenameOpen(false);
+      toast.success(`名前を「${trimmed}」に変更しました`);
+    } catch {
+      setNameError("名前の変更に失敗しました");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    refresh();
-    setRenameOpen(false);
-    toast.success(`名前を「${trimmed}」に変更しました`);
   };
 
   return (
@@ -98,10 +93,9 @@ export function UserMenu() {
               )}
               role="menu"
             >
-              {/* ユーザー情報 */}
               <div className="px-4 py-3 border-b border-white/06">
                 <p className="text-white/40 text-[10px] uppercase tracking-wide mb-0.5">ログイン中</p>
-                <p className="text-white text-sm font-semibold truncate">{session.name}</p>
+                <p className="text-white text-sm font-semibold truncate">{user.displayName}</p>
               </div>
 
               <button
@@ -126,7 +120,6 @@ export function UserMenu() {
         )}
       </div>
 
-      {/* 名前変更ダイアログ */}
       <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
         <DialogContent>
           <DialogHeader>

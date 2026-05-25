@@ -42,7 +42,7 @@ function TilePatternBg() {
 }
 
 export function GroupHeader() {
-  const { session } = useAuth();
+  const { user } = useAuth();
 
   return (
     <header
@@ -60,8 +60,8 @@ export function GroupHeader() {
 
       {/* 右：ゲスト or ユーザーメニュー */}
       <div className="w-auto flex items-center justify-end relative z-10 min-w-[40px]">
-        {session?.type === "guest" && <GuestBadge />}
-        {session?.type === "user" && <UserMenu />}
+        {user?.isAnonymous && <GuestBadge />}
+        {user && !user.isAnonymous && <UserMenu />}
         {/* 未認証 or ロード中は空 */}
       </div>
     </header>

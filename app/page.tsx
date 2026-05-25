@@ -20,7 +20,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { getSession, saveGuestSession } from "@/lib/auth/storage";
+import { loginAsGuest, loginUser as firebaseLoginUser, registerUser as firebaseRegisterUser } from "@/lib/auth/firebase-auth";
+import { useAuth } from "@/components/auth/auth-context";
 
 type WelcomeModal = "guest" | "login" | "register" | null;
 
@@ -30,12 +31,13 @@ function WelcomeInner() {
   const searchParams = useSearchParams();
   const [modal, setModal] = useState<WelcomeModal>(null);
 
-  // すでにセッションがある場合は /g/demo へリダイレクト
-  // ?action=register のクエリがある場合は新規登録モーダルを開く
+  const { user, isLoading } = useAuth();
+
+  // すでにログイン済みなら /groups へリダイレクト
   useEffect(() => {
-    const session = getSession();
-    if (session) {
-      router.replace("/g/demo");
+    if (isLoading) return;
+    if (user) {
+      router.replace("/groups");
       return;
     }
     const action = searchParams.get("action");
@@ -44,7 +46,7 @@ function WelcomeInner() {
     } else if (action === "login") {
       setModal("login");
     }
-  }, [router, searchParams]);
+  }, [user, isLoading, router, searchParams]);
 
   return (
     <div className="min-h-screen bg-[#0D1529] flex flex-col items-center justify-center px-6 relative overflow-hidden">
@@ -181,10 +183,17 @@ function GuestModal({
   const [name, setName] = useState("");
   const router = useRouter();
 
-  const handleStart = () => {
-    saveGuestSession(name);
-    onClose();
-    router.push("/g/demo");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleStart = async () => {
+    setIsSubmitting(true);
+    try {
+      await loginAsGuest(name);
+      onClose();
+      router.push("/groups");
+    } catch {
+      setIsSubmitting(false);
+    }
   };
 
   const handleClose = () => {
@@ -228,7 +237,7 @@ function GuestModal({
             </p>
           </div>
 
-          <Button onClick={handleStart} size="lg" className="w-full">
+          <Button onClick={handleStart} disabled={isSubmitting} size="lg" className="w-full">
             始める
           </Button>
         </div>
@@ -275,22 +284,19 @@ function LoginModal({
     }
 
     setIsSubmitting(true);
-    // dynamically import to avoid SSR issues
-    import("@/lib/auth/storage").then(({ loginUser, saveUserSession }) => {
-      const ok = loginUser(name.trim(), password);
-      setIsSubmitting(false);
-
-      if (!ok) {
-        setErrors({ general: "名前またはパスワードが正しくありません" });
-        return;
-      }
-
-      saveUserSession(name.trim());
-      handleClose();
-      router.push("/g/demo");
-    }).catch(() => {
-      setIsSubmitting(false);
-    });
+    firebaseLoginUser(name.trim(), password)
+      .then(() => {
+        handleClose();
+        router.push("/groups");
+      })
+      .catch((err: { code?: string }) => {
+        setIsSubmitting(false);
+        if (err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+          setErrors({ general: "名前またはパスワードが正しくありません" });
+        } else {
+          setErrors({ general: "ログインに失敗しました。もう一度お試しください" });
+        }
+      });
   };
 
   return (
@@ -420,21 +426,19 @@ function RegisterModal({
     }
 
     setIsSubmitting(true);
-    import("@/lib/auth/storage").then(({ registerUser, saveUserSession }) => {
-      const ok = registerUser(name.trim(), password);
-      setIsSubmitting(false);
-
-      if (!ok) {
-        setErrors({ name: "その名前はすでに使われています" });
-        return;
-      }
-
-      saveUserSession(name.trim());
-      handleClose();
-      router.push("/g/demo");
-    }).catch(() => {
-      setIsSubmitting(false);
-    });
+    firebaseRegisterUser(name.trim(), password)
+      .then(() => {
+        handleClose();
+        router.push("/groups");
+      })
+      .catch((err: { code?: string }) => {
+        setIsSubmitting(false);
+        if (err.code === 'auth/email-already-in-use') {
+          setErrors({ name: "その名前はすでに使われています" });
+        } else {
+          setErrors({ general: "登録に失敗しました。もう一度お試しください" });
+        }
+      });
   };
 
   return (

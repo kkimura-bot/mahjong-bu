@@ -1,41 +1,33 @@
 "use client";
 
-/**
- * ゲストバッジ
- * 画面右上に表示。タップでメニュー（アカウント登録 / ログアウト）を開く
- */
-
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { UserCircle2, LogOut, UserPlus } from "lucide-react";
 import { useAuth } from "./auth-context";
 import { cn } from "@/lib/utils";
 
 export function GuestBadge() {
-  const { session, logout } = useAuth();
+  const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const router = useRouter();
-  const menuRef = useRef<HTMLDivElement>(null);
 
-  // ゲストセッションでなければ表示しない
-  if (!session || session.type !== "guest") return null;
+  if (!user || !user.isAnonymous) return null;
 
-  const displayName = session.name || "ゲスト";
+  const displayName = user.displayName || "ゲスト";
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     router.push("/");
   };
 
-  const handleRegister = () => {
-    logout();
+  const handleRegister = async () => {
+    await logout();
     setOpen(false);
-    // ウェルカム画面の新規登録モーダルを開くため、クエリパラメータで意図を伝える
     router.push("/?action=register");
   };
 
   return (
-    <div className="relative" ref={menuRef}>
+    <div className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
         className={cn(
@@ -56,13 +48,11 @@ export function GuestBadge() {
 
       {open && (
         <>
-          {/* オーバーレイ（メニュー外タップで閉じる） */}
           <div
             className="fixed inset-0 z-40"
             onClick={() => setOpen(false)}
             aria-hidden="true"
           />
-          {/* メニュー本体 */}
           <div
             className={cn(
               "absolute right-0 top-full mt-2 z-50 w-52",
@@ -72,7 +62,6 @@ export function GuestBadge() {
             )}
             role="menu"
           >
-            {/* アカウント登録の促し */}
             <div className="px-4 py-3 border-b border-white/06">
               <p className="text-white/50 text-xs leading-relaxed">
                 データはセッション中のみ保持されます。アカウント登録で記録を保存できます。
