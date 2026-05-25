@@ -122,8 +122,8 @@ export default function GroupsPage() {
           </div>
         )}
 
-        {/* グループ作成ボタン（グループがある場合も表示） */}
-        {!isFetching && (
+        {/* グループ作成ボタン（グループがある場合のみ表示） */}
+        {!isFetching && groups.length > 0 && (
           <div className="mt-4">
             <Button
               size="lg"
