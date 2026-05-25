@@ -330,7 +330,7 @@ function CreateGroupModal({
               maxLength={30}
               autoFocus
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !isSubmitting) handleCreate();
+                if (e.key === "Enter" && !e.nativeEvent.isComposing && !isSubmitting) handleCreate();
               }}
             />
           </div>
