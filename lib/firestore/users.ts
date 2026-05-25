@@ -32,3 +32,11 @@ export async function addGroupToUser(uid: string, groupId: string): Promise<void
   // updateDoc はドキュメントが存在しない場合に失敗するため setDoc(merge) を使う
   await setDoc(doc(db, COLLECTION, uid), { groupIds: arrayUnion(groupId) }, { merge: true })
 }
+
+/** ゲストログイン時などに displayName だけ upsert する（groupIds は上書きしない） */
+export async function upsertMahjongUserProfile(
+  uid: string,
+  data: { displayName: string; email: string; photoURL: string | null }
+): Promise<void> {
+  await setDoc(doc(db, COLLECTION, uid), data, { merge: true })
+}

@@ -5,14 +5,17 @@ import {
   updateProfile,
 } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
-import { createMahjongUserDocument } from '@/lib/firestore/users'
+import { createMahjongUserDocument, upsertMahjongUserProfile } from '@/lib/firestore/users'
 
 const DOMAIN = '@mahjong-bu.internal'
 
 /** ゲストとして入室（匿名認証） */
 export async function loginAsGuest(displayName: string): Promise<void> {
   const { user } = await signInAnonymously(auth)
-  await updateProfile(user, { displayName: displayName.trim() || 'ゲスト' })
+  const name = displayName.trim() || 'ゲスト'
+  await updateProfile(user, { displayName: name })
+  // groupIds を上書きしない upsert でプロフィールだけ記録
+  await upsertMahjongUserProfile(user.uid, { displayName: name, email: '', photoURL: null })
 }
 
 /** 新規登録 */
