@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isMahjongMember(groupId) {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/mahjongGroups/$(groupId)/members/$(request.auth.uid));
+    }
+
+    function isMahjongOwner(groupId) {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/mahjongGroups/$(groupId)).data.ownerId == request.auth.uid;
+    }
+
+    // ============================================================
+    // mahjongUsers
+    // ============================================================
+    match /mahjongUsers/{userId} {
+      allow read:   if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && request.auth.uid == userId;
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // mahjongInviteCodes（参加フロー用）
+    // ============================================================
+    match /mahjongInviteCodes/{code} {
+      allow read:   if request.auth != null;
+      allow create: if request.auth != null;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // ============================================================
+    // mahjongGroups
+    // ============================================================
+    match /mahjongGroups/{groupId} {
+      allow read:   if isMahjongMember(groupId);
+      allow create: if request.auth != null;
+      allow update: if isMahjongOwner(groupId);
+      allow delete: if false;
+
+      match /members/{memberId} {
+        allow read:   if isMahjongMember(groupId);
+        allow create: if request.auth != null;
+        allow update: if isMahjongOwner(groupId) ||
+                        (request.auth != null && request.auth.uid == memberId);
+        allow delete: if false;
+      }
+
+      match /rules/{ruleId} {
+        allow read:  if isMahjongMember(groupId);
+        allow write: if isMahjongOwner(groupId) || request.auth != null;
+      }
+
+      match /sessions/{sessionId} {
+        allow read:   if isMahjongMember(groupId);
+        allow create: if isMahjongMember(groupId);
+        allow update: if isMahjongMember(groupId);
+        allow delete: if isMahjongOwner(groupId);
+      }
+
+      match /games/{gameId} {
+        allow read:   if isMahjongMember(groupId);
+        allow create: if isMahjongMember(groupId);
+        allow update: if isMahjongMember(groupId);
+        allow delete: if isMahjongOwner(groupId) ||
+                        (request.auth != null &&
+                          resource.data.createdBy == request.auth.uid);
+      }
+
+      match /stats/{memberId} {
+        allow read:  if isMahjongMember(groupId);
+        allow write: if isMahjongMember(groupId);
+      }
+    }
+  }
+}
