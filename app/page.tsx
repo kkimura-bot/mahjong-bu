@@ -288,6 +288,8 @@ function LoginModal({
       saveUserSession(name.trim());
       handleClose();
       router.push("/g/demo");
+    }).catch(() => {
+      setIsSubmitting(false);
     });
   };
 
@@ -430,6 +432,8 @@ function RegisterModal({
       saveUserSession(name.trim());
       handleClose();
       router.push("/g/demo");
+    }).catch(() => {
+      setIsSubmitting(false);
     });
   };
 

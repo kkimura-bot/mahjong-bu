@@ -95,8 +95,9 @@ export function calcGameResult(params: {
 
   // --- ゼロサム検証 ---
   const pointSum = results.reduce((sum, r) => sum + r.point, 0);
-  // 浮動小数点誤差を考慮して 0.1 以内の誤差は許容
-  if (Math.abs(pointSum) > 0.15) {
+  // 浮動小数点誤差を考慮して 0.3 以内の誤差は許容
+  // （500点単位の素点で最大誤差 0.2 が発生するため 0.3 に設定）
+  if (Math.abs(pointSum) > 0.3) {
     throw new Error(
       `ゼロサム検証失敗。ポイント合計: ${pointSum.toFixed(1)}（0であるべき）`
     );
@@ -111,6 +112,7 @@ export function calcGameResult(params: {
  *     "10-20" → [+20, +10, -10, -20]
  *     "10-30" (3人用) → [+10, 0, -10]
  *     "なし" → [0, 0, 0, 0]
+ * 注意: 文字列は "小-大" の順（例: "10-20" = 2着+10/1着+20）。SPECドキュメントの "ウマ20-10" 表記とは逆順。
  */
 export function parseUma(umaStr: string, playerCount: 3 | 4): number[] {
   if (umaStr === "なし") {

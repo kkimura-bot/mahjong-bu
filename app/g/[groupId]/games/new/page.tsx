@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   X,
@@ -112,6 +112,16 @@ export default function NewGamePage() {
   const [dialogPhase, setDialogPhase] = useState<DialogPhase>("complete");
   const [countdown, setCountdown] = useState<number | null>(null);
   const [returnEntries, setReturnEntries] = useState<ReturnEntry[]>([]);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // アンマウント時にタイマーをクリアする
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+      }
+    };
+  }, []);
 
   const progressPercent = step === 1 ? 33 : step === 2 ? 66 : 100;
 
@@ -154,6 +164,35 @@ export default function NewGamePage() {
   const allFilled = filledScores.length === rule.playerCount;
   const isOk = allFilled && currentTotal === expectedTotal;
   const isNg = allFilled && currentTotal !== expectedTotal;
+
+  // Step2: isOk が true になったタイミングでプレビュー計算を実行
+  useEffect(() => {
+    if (isOk && scores.every((s) => s.score !== null)) {
+      try {
+        const umaArr = parseUma(rule.uma, rule.playerCount);
+        const results = calcGameResult({
+          rawScores: scores.map((s, idx) => ({
+            memberId: s.player.id,
+            score: s.score!,
+            seat: idx + 1,
+          })),
+          rule: {
+            playerCount: rule.playerCount,
+            startingScore: rule.startingScore,
+            returnScore: rule.returnScore,
+            uma: umaArr,
+            oka: rule.oka,
+            rate: rule.rate,
+          },
+        });
+        setCalcResults(results);
+      } catch {
+        setCalcResults([]);
+      }
+    } else {
+      setCalcResults([]);
+    }
+  }, [isOk, scores, rule]);
 
   // Step2: スコア入力
   const handleScoreChange = (idx: number, value: string) => {
@@ -208,11 +247,14 @@ export default function NewGamePage() {
     // 15秒カウントダウン
     let sec = 15;
     setCountdown(sec);
-    const timer = setInterval(() => {
+    timerRef.current = setInterval(() => {
       sec--;
       setCountdown(sec);
       if (sec <= 0) {
-        clearInterval(timer);
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
         setConfirmDialogOpen(false);
         router.push(`/g/${groupId}`);
       }
@@ -221,6 +263,10 @@ export default function NewGamePage() {
 
   // 「もう半荘」
   const handlePlayAgain = () => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
     setConfirmDialogOpen(false);
     setDialogPhase("complete");
     setReturnEntries([]);
@@ -237,7 +283,10 @@ export default function NewGamePage() {
 
   // 「このセッションを終了」→ 返し金額入力フェーズへ
   const handleSessionEnd = () => {
-    // カウントダウン停止のためcountdownをnullに（intervalはhandleConfirm内で管理）
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
     setCountdown(null);
     // 返し金額入力の初期データを計算結果から生成
     const entries: ReturnEntry[] = calcResults
