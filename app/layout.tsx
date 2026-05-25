@@ -6,6 +6,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "麻雀部",
   description: "仲間内の麻雀成績をかっこよく管理",
+  icons: {
+    icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🀙</text></svg>",
+  },
 };
 
 export const viewport: Viewport = {
