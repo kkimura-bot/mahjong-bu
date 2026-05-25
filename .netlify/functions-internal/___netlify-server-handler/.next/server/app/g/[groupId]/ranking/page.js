@@ -1,0 +1,13 @@
+var R=require("../../../../chunks/ssr/[turbopack]_runtime.js")("server/app/g/[groupId]/ranking/page.js")
+R.c("server/chunks/ssr/[root-of-the-server]__0m.0-yk._.js")
+R.c("server/chunks/ssr/0kic_next_dist_esm_build_templates_app-page_0~ui0pz.js")
+R.c("server/chunks/ssr/[root-of-the-server]__08-_roc._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__0ps54.-._.js")
+R.c("server/chunks/ssr/_0u~b529._.js")
+R.c("server/chunks/ssr/0kic_next_dist_client_components_0ci0p5g._.js")
+R.c("server/chunks/ssr/0kic_next_dist_client_components_builtin_forbidden_0ab9dn-.js")
+R.c("server/chunks/ssr/0kic_next_dist_client_components_builtin_unauthorized_0felnrc.js")
+R.c("server/chunks/ssr/0kic_next_dist_client_components_builtin_global-error_0gw746f.js")
+R.c("server/chunks/ssr/_next-internal_server_app_g_[groupId]_ranking_page_actions_0i67pay.js")
+R.m(80157)
+module.exports=R.m(80157).exports

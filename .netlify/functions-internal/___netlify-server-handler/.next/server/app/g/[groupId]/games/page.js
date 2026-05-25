@@ -1,0 +1,13 @@
+var R=require("../../../../chunks/ssr/[turbopack]_runtime.js")("server/app/g/[groupId]/games/page.js")
+R.c("server/chunks/ssr/[root-of-the-server]__0pq40pd._.js")
+R.c("server/chunks/ssr/0kic_next_dist_esm_build_templates_app-page_0ugwgy_.js")
+R.c("server/chunks/ssr/[root-of-the-server]__08-_roc._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__0ps54.-._.js")
+R.c("server/chunks/ssr/_0u~b529._.js")
+R.c("server/chunks/ssr/0kic_next_dist_client_components_0ci0p5g._.js")
+R.c("server/chunks/ssr/0kic_next_dist_client_components_builtin_forbidden_0ab9dn-.js")
+R.c("server/chunks/ssr/0kic_next_dist_client_components_builtin_unauthorized_0felnrc.js")
+R.c("server/chunks/ssr/0kic_next_dist_client_components_builtin_global-error_0gw746f.js")
+R.c("server/chunks/ssr/_next-internal_server_app_g_[groupId]_games_page_actions_04~9kom.js")
+R.m(14228)
+module.exports=R.m(14228).exports

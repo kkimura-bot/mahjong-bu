@@ -1,0 +1,11 @@
+{
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/g/[groupId]/games/[gameId]/page": "app/g/[groupId]/games/[gameId]/page.js",
+  "/g/[groupId]/games/new/page": "app/g/[groupId]/games/new/page.js",
+  "/g/[groupId]/games/page": "app/g/[groupId]/games/page.js",
+  "/g/[groupId]/page": "app/g/[groupId]/page.js",
+  "/g/[groupId]/ranking/page": "app/g/[groupId]/ranking/page.js",
+  "/groups/page": "app/groups/page.js",
+  "/page": "app/page.js"
+}
