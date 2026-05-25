@@ -82,13 +82,10 @@ export async function getUserGroups(uid: string) {
   const userSnap = await getDoc(doc(db, 'mahjongUsers', uid))
   if (!userSnap.exists()) return []
   const groupIds: string[] = userSnap.data().groupIds ?? []
-  const groups = await Promise.all(
-    groupIds.map(async (id) => {
-      const snap = await getDoc(doc(db, 'mahjongGroups', id))
-      return snap.exists() ? { id, ...snap.data() } : null
-    })
-  )
-  return groups.filter(Boolean)
+  if (groupIds.length === 0) return []
+  // 全グループを並列取得（直列より高速）
+  const snaps = await Promise.all(groupIds.map((id) => getDoc(doc(db, 'mahjongGroups', id))))
+  return snaps.filter((s) => s.exists()).map((s) => ({ id: s.id, ...s.data() }))
 }
 
 export async function getGroupMembers(groupId: string) {

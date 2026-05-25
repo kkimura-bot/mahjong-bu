@@ -287,7 +287,8 @@ function CreateGroupModal({
       await seedDefaultRules(groupId);
       handleClose();
       onCreated(groupId);
-    } catch {
+    } catch (err) {
+      console.error("[CreateGroup] 失敗:", err);
       setError("グループの作成に失敗しました。もう一度お試しください");
       setIsSubmitting(false);
     }

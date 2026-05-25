@@ -29,5 +29,6 @@ export async function getMahjongUserDocument(uid: string): Promise<MahjongUserDo
 }
 
 export async function addGroupToUser(uid: string, groupId: string): Promise<void> {
-  await updateDoc(doc(db, COLLECTION, uid), { groupIds: arrayUnion(groupId) })
+  // updateDoc はドキュメントが存在しない場合に失敗するため setDoc(merge) を使う
+  await setDoc(doc(db, COLLECTION, uid), { groupIds: arrayUnion(groupId) }, { merge: true })
 }
