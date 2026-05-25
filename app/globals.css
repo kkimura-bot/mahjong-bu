@@ -1,0 +1,115 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  /* ============================================================
+     JANSCO — Navy × Gold ダーク eスポーツ拡張
+  ============================================================ */
+
+  /* --- ベース背景レイヤー --- */
+  --color-j-bg:              #0D1529;
+  --color-j-bg-mid:          #111C36;
+  --color-j-bg-card:         #18243D;
+  --color-j-bg-card-hover:   #1E2D50;
+  --color-j-bg-input:        rgba(255, 255, 255, 0.06);
+  --color-j-bg-overlay:      rgba(255, 255, 255, 0.04);
+
+  /* --- Gold（アクセント） --- */
+  --color-j-gold:            #E8A15A;
+  --color-j-gold-hover:      #D4904A;
+  --color-j-gold-muted:      rgba(232, 161, 90, 0.15);
+  --color-j-gold-glow:       0 0 20px rgba(232, 161, 90, 0.40);
+
+  /* --- テキスト --- */
+  --color-j-text:            #FFFFFF;
+  --color-j-text-muted:      rgba(255, 255, 255, 0.60);
+  --color-j-text-dim:        rgba(255, 255, 255, 0.35);
+
+  /* --- ボーダー --- */
+  --color-j-border:          rgba(255, 255, 255, 0.08);
+  --color-j-border-strong:   rgba(255, 255, 255, 0.16);
+
+  /* --- 麻雀専用セマンティクス --- */
+  --color-j-plus:            #22C55E;
+  --color-j-plus-muted:      rgba(34, 197, 94, 0.15);
+  --color-j-minus:           #EF4444;
+  --color-j-minus-muted:     rgba(239, 68, 68, 0.15);
+  --color-j-rank-1:          #E8A15A;
+  --color-j-rank-2:          #94A3B8;
+  --color-j-rank-3:          #B45309;
+  --color-j-rank-4:          rgba(255, 255, 255, 0.30);
+  --color-j-neutral:         rgba(255, 255, 255, 0.50);
+  --color-j-ok:              #22C55E;
+  --color-j-ng:              #EF4444;
+
+  /* --- フォント --- */
+  --font-sans: "Inter", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
+
+  /* --- Border Radius --- */
+  --radius-sm:   8px;
+  --radius-md:   12px;
+  --radius-lg:   16px;
+  --radius-xl:   20px;
+  --radius-full: 9999px;
+
+  /* --- Shadow --- */
+  --shadow-card:      0 1px 3px rgba(0, 0, 0, 0.30), 0 1px 2px rgba(0, 0, 0, 0.20);
+  --shadow-modal:     0 8px 40px rgba(0, 0, 0, 0.50);
+  --shadow-gold-glow: 0 0 20px rgba(232, 161, 90, 0.40);
+
+  /* --- Z-index --- */
+  --z-header:  40;
+  --z-modal:   100;
+  --z-toast:   200;
+  --z-sticky:  30;
+}
+
+/* shadcn/ui CSS変数をダークテーマで上書き（常時ダーク） */
+:root {
+  --background:             #0D1529;
+  --foreground:             #FFFFFF;
+  --card:                   #18243D;
+  --card-foreground:        #FFFFFF;
+  --popover:                #18243D;
+  --popover-foreground:     #FFFFFF;
+  --primary:                #E8A15A;
+  --primary-foreground:     #0D1529;
+  --secondary:              rgba(255, 255, 255, 0.08);
+  --secondary-foreground:   #FFFFFF;
+  --muted:                  rgba(255, 255, 255, 0.06);
+  --muted-foreground:       rgba(255, 255, 255, 0.60);
+  --accent:                 rgba(232, 161, 90, 0.15);
+  --accent-foreground:      #E8A15A;
+  --destructive:            #EF4444;
+  --border:                 rgba(255, 255, 255, 0.08);
+  --input:                  rgba(255, 255, 255, 0.06);
+  --ring:                   rgba(232, 161, 90, 0.40);
+  --radius:                 0.75rem;
+}
+
+/* ベースリセット */
+body {
+  font-family: var(--font-sans);
+  background-color: #0D1529;
+  color: #FFFFFF;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 数値フォント（スコア表示用） */
+.font-score {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Gold グロー（1位演出） */
+.glow-gold {
+  box-shadow: var(--shadow-gold-glow);
+}
+
+/* プラス/マイナスカラーユーティリティ */
+.text-plus  { color: #22C55E; }
+.text-minus { color: #EF4444; }
+.text-zero  { color: rgba(255, 255, 255, 0.50); }
+.bg-plus-muted  { background-color: rgba(34, 197, 94, 0.15); }
+.bg-minus-muted { background-color: rgba(239, 68, 68, 0.15); }
