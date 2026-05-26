@@ -1,6 +1,6 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app'
 import { getAuth } from 'firebase/auth'
-import { getFirestore } from 'firebase/firestore'
+import { initializeFirestore, getFirestore } from 'firebase/firestore'
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -11,7 +11,13 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 }
 
-const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0]
+// isNewApp を initializeApp の前にチェックし、新規アプリのみ initializeFirestore を呼ぶ
+const isNewApp = getApps().length === 0
+const app: FirebaseApp = isNewApp ? initializeApp(firebaseConfig) : getApps()[0]
+
+// WebChannelが詰まるネットワーク環境で自動的にlong pollingにフォールバックする
+export const db = isNewApp
+  ? initializeFirestore(app, { experimentalAutoDetectLongPolling: true })
+  : getFirestore(app)
 
 export const auth = getAuth(app)
-export const db = getFirestore(app)

@@ -47,10 +47,6 @@ export async function createGroup(params: {
     isActive: true,
   })
 
-  batch.set(doc(db, 'mahjongUsers', params.ownerId), {
-    groupIds: arrayUnion(groupId),
-  }, { merge: true })
-
   // 12秒でタイムアウト → 無限フリーズ防止
   await Promise.race([
     batch.commit(),
@@ -58,6 +54,11 @@ export async function createGroup(params: {
       setTimeout(() => reject(Object.assign(new Error('timeout'), { code: 'deadline-exceeded' })), 12000)
     ),
   ])
+
+  // mahjongUsers の更新はバッチ外で非同期に行う（arrayUnion の互換性問題を回避）
+  addGroupToUser(params.ownerId, groupId).catch((err) => {
+    console.warn('[createGroup] addGroupToUser 失敗:', err)
+  })
 
   return groupId
 }
