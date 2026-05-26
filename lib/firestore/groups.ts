@@ -51,7 +51,13 @@ export async function createGroup(params: {
     groupIds: arrayUnion(groupId),
   }, { merge: true })
 
-  await batch.commit()
+  // 12秒でタイムアウト → 無限フリーズ防止
+  await Promise.race([
+    batch.commit(),
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(Object.assign(new Error('timeout'), { code: 'deadline-exceeded' })), 12000)
+    ),
+  ])
 
   return groupId
 }
