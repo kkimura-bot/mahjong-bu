@@ -284,12 +284,22 @@ function CreateGroupModal({
         ownerDisplayName: userDisplayName,
         tipEnabled,
       });
-      await seedDefaultRules(groupId);
+      // グループ作成成功 → 即ナビゲート（seedDefaultRules はバックグラウンドで実行）
       handleClose();
       onCreated(groupId);
-    } catch (err) {
+      seedDefaultRules(groupId).catch((err) => {
+        console.warn("[seedDefaultRules] バックグラウンドで失敗:", err);
+      });
+    } catch (err: unknown) {
       console.error("[CreateGroup] 失敗:", err);
-      setError("グループの作成に失敗しました。もう一度お試しください");
+      const code = (err as { code?: string }).code ?? '';
+      if (code === 'permission-denied') {
+        setError("権限エラーが発生しました。再ログインしてお試しください");
+      } else if (code === 'unavailable' || code === 'deadline-exceeded') {
+        setError("ネットワークエラーです。接続を確認してお試しください");
+      } else {
+        setError("グループの作成に失敗しました。もう一度お試しください");
+      }
       setIsSubmitting(false);
     }
   };

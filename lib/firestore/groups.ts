@@ -1,6 +1,6 @@
 import {
   collection, doc, getDoc, getDocs, setDoc, updateDoc, query, where,
-  serverTimestamp,
+  serverTimestamp, writeBatch, arrayUnion,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { addGroupToUser } from './users'
@@ -19,7 +19,10 @@ export async function createGroup(params: {
   const groupId = groupRef.id
   const inviteCode = generateInviteCode()
 
-  await setDoc(groupRef, {
+  // 4つの書き込みを1回のバッチで送信（ネットワーク往復を1回に削減）
+  const batch = writeBatch(db)
+
+  batch.set(groupRef, {
     name: params.name,
     ownerId: params.ownerId,
     inviteCode,
@@ -30,13 +33,13 @@ export async function createGroup(params: {
     updatedAt: serverTimestamp(),
   })
 
-  await setDoc(doc(db, 'mahjongInviteCodes', inviteCode), {
+  batch.set(doc(db, 'mahjongInviteCodes', inviteCode), {
     groupId,
     active: true,
     createdAt: serverTimestamp(),
   })
 
-  await setDoc(doc(db, 'mahjongGroups', groupId, 'members', params.ownerId), {
+  batch.set(doc(db, 'mahjongGroups', groupId, 'members', params.ownerId), {
     displayName: params.ownerDisplayName,
     userId: params.ownerId,
     role: 'owner',
@@ -44,7 +47,11 @@ export async function createGroup(params: {
     isActive: true,
   })
 
-  await addGroupToUser(params.ownerId, groupId)
+  batch.set(doc(db, 'mahjongUsers', params.ownerId), {
+    groupIds: arrayUnion(groupId),
+  }, { merge: true })
+
+  await batch.commit()
 
   return groupId
 }
