@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { use, useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   X,
@@ -12,11 +12,11 @@ import {
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
-import {
-  MOCK_PLAYERS,
-  MOCK_GROUP,
-  Player,
-} from "@/lib/mahjong/mock-data";
+import { collection, addDoc, serverTimestamp, Timestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { getGroupMembers } from "@/lib/firestore/groups";
+import { useAuth } from "@/components/auth/auth-context";
+import type { Player } from "@/lib/mahjong/mock-data";
 import {
   calcGameResult,
   parseUma,
@@ -90,19 +90,25 @@ function formatScoreInput(value: number | null): string {
   return value.toLocaleString("ja-JP");
 }
 
-export default function NewGamePage() {
+export default function NewGamePage({
+  params,
+}: {
+  params: Promise<{ groupId: string }>;
+}) {
+  const { groupId } = use(params);
   const router = useRouter();
-  const groupId = "demo";
+  const { user } = useAuth();
 
+  const [players, setPlayers] = useState<Player[]>([]);
   const [step, setStep] = useState<Step>(1);
   const [selectedPlayers, setSelectedPlayers] = useState<Player[]>([]);
   const [rule, setRule] = useState<RuleConfig>({
-    playerCount: MOCK_GROUP.defaultRule.playerCount,
-    uma: MOCK_GROUP.defaultRule.uma,
-    oka: MOCK_GROUP.defaultRule.oka,
-    startingScore: MOCK_GROUP.defaultRule.startingScore,
-    returnScore: MOCK_GROUP.defaultRule.returnScore,
-    rate: MOCK_GROUP.defaultRule.rate,
+    playerCount: 4,
+    uma: "10-30",
+    oka: true,
+    startingScore: 25000,
+    returnScore: 30000,
+    rate: 0,
   });
   const [scores, setScores] = useState<ScoreEntry[]>([]);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -113,6 +119,19 @@ export default function NewGamePage() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [returnEntries, setReturnEntries] = useState<ReturnEntry[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // グループメンバーをFirestoreから取得
+  useEffect(() => {
+    getGroupMembers(groupId).then((members) => {
+      setPlayers(
+        (members as { id: string; displayName: string }[]).map((m) => ({
+          id: m.id,
+          name: m.displayName,
+          avatarInitial: m.displayName.slice(0, 1),
+        }))
+      );
+    }).catch(console.error);
+  }, [groupId]);
 
   // アンマウント時にタイマーをクリアする
   useEffect(() => {
@@ -238,8 +257,22 @@ export default function NewGamePage() {
   // Step3: 確定
   const handleConfirm = async () => {
     setIsSubmitting(true);
-    // モックのため1秒待機
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    try {
+      await addDoc(collection(db, "mahjongGroups", groupId, "games"), {
+        sessionId: "",
+        ruleId: "",
+        ruleSnapshot: rule,
+        seq: 1,
+        results: calcResults,
+        playedAt: Timestamp.now(),
+        createdAt: serverTimestamp(),
+        createdBy: user?.uid ?? "",
+      });
+    } catch {
+      toast.error("保存に失敗しました");
+      setIsSubmitting(false);
+      return;
+    }
     setIsSubmitting(false);
     toast.success("対局を記録しました");
     setConfirmDialogOpen(true);
@@ -292,7 +325,7 @@ export default function NewGamePage() {
     const entries: ReturnEntry[] = calcResults
       .sort((a, b) => a.rank - b.rank)
       .map((r) => {
-        const player = MOCK_PLAYERS.find((p) => p.id === r.memberId);
+        const player = players.find((p) => p.id === r.memberId);
         return {
           playerId: r.memberId,
           playerName: player?.name ?? r.memberId,
@@ -414,7 +447,10 @@ export default function NewGamePage() {
             </p>
 
             <div className="grid grid-cols-3 gap-3">
-              {MOCK_PLAYERS.map((player) => {
+              {players.length === 0 ? (
+                <p className="col-span-3 text-white/40 text-sm text-center py-8">メンバーを読み込み中...</p>
+              ) : null}
+              {players.map((player) => {
                 const isSelected = selectedPlayers.some(
                   (p) => p.id === player.id
                 );
@@ -684,9 +720,9 @@ export default function NewGamePage() {
               {[...calcResults]
                 .sort((a, b) => a.rank - b.rank)
                 .map((result) => {
-                  const player = MOCK_PLAYERS.find(
+                  const player = players.find(
                     (p) => p.id === result.memberId
-                  )!;
+                  ) ?? { id: result.memberId, name: result.memberId, avatarInitial: "?" };
                   const isFirst = result.rank === 1;
 
                   return (

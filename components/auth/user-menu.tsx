@@ -20,7 +20,7 @@ import { doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 export function UserMenu() {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [newName, setNewName] = useState("");
@@ -55,6 +55,7 @@ export function UserMenu() {
     try {
       await updateProfile(user.firebaseUser, { displayName: trimmed });
       await updateDoc(doc(db, 'mahjongUsers', user.uid), { displayName: trimmed });
+      refreshUser();
       setRenameOpen(false);
       toast.success(`名前を「${trimmed}」に変更しました`);
     } catch {

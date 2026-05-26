@@ -9,6 +9,7 @@ type AuthContextValue = {
   user: AppUser | null
   isLoading: boolean
   logout: () => Promise<void>
+  refreshUser: () => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -39,8 +40,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null)
   }
 
+  const refreshUser = () => {
+    const firebaseUser = auth.currentUser
+    if (firebaseUser) {
+      setUser({
+        uid: firebaseUser.uid,
+        displayName: firebaseUser.displayName ?? 'ゲスト',
+        isAnonymous: firebaseUser.isAnonymous,
+        firebaseUser,
+      })
+    }
+  }
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   )
