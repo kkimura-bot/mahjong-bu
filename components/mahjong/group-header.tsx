@@ -5,6 +5,7 @@
  * ゲスト時はゲストバッジ、ユーザー時はユーザーメニューを表示する
  */
 
+import Link from "next/link";
 import { GuestBadge } from "@/components/auth/guest-badge";
 import { UserMenu } from "@/components/auth/user-menu";
 import { useAuth } from "@/components/auth/auth-context";
@@ -50,8 +51,16 @@ export function GroupHeader() {
     >
       <TilePatternBg />
 
-      {/* 左スペーサー */}
-      <div className="w-10 relative z-10" />
+      {/* 左：グループ一覧に戻る */}
+      <Link
+        href="/groups"
+        className="w-10 h-10 flex items-center justify-center relative z-10 text-white/50 hover:text-white/80 transition-colors"
+        aria-label="グループ一覧"
+      >
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 15l-5-5 5-5" />
+        </svg>
+      </Link>
 
       {/* 中央ロゴ */}
       <div className="flex-1 flex items-center justify-center relative z-10">
