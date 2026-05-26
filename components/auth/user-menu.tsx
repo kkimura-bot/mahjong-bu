@@ -16,7 +16,7 @@ import { useAuth } from "./auth-context";
 import { validateName } from "@/lib/auth/validation";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { doc, updateDoc } from "firebase/firestore";
+import { doc, updateDoc, getDoc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 export function UserMenu() {
@@ -54,7 +54,17 @@ export function UserMenu() {
     setIsSubmitting(true);
     try {
       await updateProfile(user.firebaseUser, { displayName: trimmed });
-      await updateDoc(doc(db, 'mahjongUsers', user.uid), { displayName: trimmed });
+
+      // mahjongUsers と所属グループ全メンバードキュメントを一括更新
+      const batch = writeBatch(db)
+      batch.update(doc(db, 'mahjongUsers', user.uid), { displayName: trimmed })
+      const userSnap = await getDoc(doc(db, 'mahjongUsers', user.uid))
+      const groupIds: string[] = userSnap.data()?.groupIds ?? []
+      for (const groupId of groupIds) {
+        batch.update(doc(db, 'mahjongGroups', groupId, 'members', user.uid), { displayName: trimmed })
+      }
+      await batch.commit()
+
       refreshUser();
       setRenameOpen(false);
       toast.success(`名前を「${trimmed}」に変更しました`);
